@@ -4,7 +4,7 @@
 #   3. llm-gateway + Web UI on http://127.0.0.1:8000
 param(
     [int]$GatewayPort = 8000,
-    [int]$MoeCacheMib = 600
+    [int]$Ctx = 16384
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,7 +19,7 @@ $ServerExe = if ($env:LLAMA_SERVER_BIN) {
     "llama-server"
 }
 
-Write-Host "Starting Qwen3.5-9B (-ngl 99) on http://127.0.0.1:8082 ..."
+Write-Host "Starting Qwen3.5-9B (-ngl 99, $Ctx unified KV) on http://127.0.0.1:8082 ..."
 $p9b = Start-Process -FilePath $ServerExe -PassThru -NoNewWindow -ArgumentList @(
     "-m", "models/Qwen3.5-9B-Q4_K_M.gguf",
     "--alias", "qwen3.5-9b",
@@ -31,13 +31,14 @@ $p9b = Start-Process -FilePath $ServerExe -PassThru -NoNewWindow -ArgumentList @
     "-fa", "on",
     "-ctk", "q8_0",
     "-ctv", "q8_0",
-    "-c", "8192",
+    "-c", "$Ctx",
     "--parallel", "2",
+    "--kv-unified",
     "--metrics"
 )
 Start-Sleep -Seconds 4
 
-Write-Host "Starting Qwen3.5-35B-A3B MoE (--cpu-moe --moe-cache-mib $MoeCacheMib --load-mode none) on http://127.0.0.1:8083 ..."
+Write-Host "Starting Qwen3.5-35B-A3B MoE (--cpu-moe --load-mode none, $Ctx unified KV) on http://127.0.0.1:8083 ..."
 $p35b = Start-Process -FilePath $ServerExe -PassThru -NoNewWindow -ArgumentList @(
     "-m", "models/Qwen3.5-35B-A3B-UD-IQ4_XS.gguf",
     "--alias", "qwen3.5-35b-a3b",
@@ -45,15 +46,15 @@ $p35b = Start-Process -FilePath $ServerExe -PassThru -NoNewWindow -ArgumentList 
     "--port", "8083",
     "-ngl", "99",
     "--cpu-moe",
-    "--moe-cache-mib", "$MoeCacheMib",
     "--load-mode", "none",
     "-t", "10",
     "-tb", "12",
     "-fa", "on",
     "-ctk", "q8_0",
     "-ctv", "q8_0",
-    "-c", "8192",
+    "-c", "$Ctx",
     "--parallel", "2",
+    "--kv-unified",
     "--metrics"
 )
 
