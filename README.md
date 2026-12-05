@@ -83,6 +83,73 @@ xychart-beta
 More findings, each one a production pitfall with the fix applied here:
 [inference/README.md](inference/README.md#things-that-bite-in-production).
 
+## Results: squeezing a discrete GPU (RTX 3080 10 GB + 48 GB RAM)
+
+NVIDIA GeForce RTX 3080 (10 GB GDDR6X, 760 GB/s, 370 W) · Core i5-12400F · 48 GB DDR4 ·
+Windows 11 · `llama.cpp` b13007 & `Ollama` 0.40.21 · live `nvidia-smi` VRAM and power
+telemetry. Raw data:
+[`20261205-rtx3080-engines`](benchmarks/results/20261205-rtx3080-engines/README.md),
+[`20261205-rtx3080-frontier`](benchmarks/results/20261205-rtx3080-frontier/README.md),
+[`evals/20261205-rtx3080`](benchmarks/evals/20261205-rtx3080/README.md).
+
+**Same 4B model across GPU runtimes (4 slots × 8k context)**
+
+| Setup | Decode, 1 user | TTFT, 1 user | Throughput, 4 users | TTFT p50, 4 users | Prefill, 3.4k prompt | Peak VRAM | GPU power |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| llama.cpp · CUDA · Q4_K_M | **147.1 tok/s** | **63 ms** | **349.6 tok/s** | **213 ms** | 5,552 tok/s | 5,505 MiB | 313 W |
+| llama.cpp · Vulkan · Q4_K_M | 125.4 tok/s | 72 ms | 212.0 tok/s | 698 ms | 5,019 tok/s | **5,291 MiB** | 309 W |
+| Ollama 0.40.21 · CUDA · Q4_K_M | 135.7 tok/s | 79 ms | 284.8 tok/s | 228 ms | **5,583 tok/s** | 6,334 MiB | 290 W |
+
+**Model & quantization frontier: from 0.8B pure-VRAM to a 35B MoE in 10 GB VRAM + RAM**
+
+| Model & setup (`llama.cpp` CUDA) | Decode, 1 user | Throughput, 4 users | Prefill, 3.4k prompt | Peak VRAM | Eval macro avg (146 items) |
+|---|---:|---:|---:|---:|---:|
+| Qwen3.5-0.8B · Q4_K_M · KV f16 | **375.5 tok/s** | **620.8 tok/s** | **16,005 tok/s** (213 ms) | 2,559 MiB | 55% (JSON +16 pp w/ grammar) |
+| Qwen3.5-4B · Q4_K_M · KV f16 | 147.3 tok/s | 363.5 tok/s | 5,284 tok/s (644 ms) | 5,478 MiB | 95% (math/reason/tools 100%) |
+| Qwen3.5-4B · Q4_K_M · KV q8_0 · 8 slots | 138.9 tok/s | 351.6 tok/s (**489.5** @ 8u) | 5,463 tok/s (623 ms) | 6,005 MiB | 95% |
+| Qwen3.5-4B · Q8_0 · KV f16 | 103.6 tok/s | 294.7 tok/s | 5,266 tok/s (646 ms) | 7,106 MiB | 93% (McNemar p ≥ 0.5 vs Q4) |
+| Qwen3.5-9B · Q4_K_M · KV q8_0 | 97.0 tok/s | 271.7 tok/s | 3,664 tok/s (932 ms) | 7,372 MiB | 95% |
+| **Qwen3.5-35B-A3B MoE** · IQ4_XS · `--moe-cache-mib 4800` | **62.0 tok/s** (68.9 warm) | 85.0 tok/s | 739 tok/s (4.6 s) | 9,063 MiB | **97%** (instructions 97%) |
+
+```mermaid
+xychart-beta
+    title "Single-user decode vs 4-user throughput on RTX 3080 (tokens/s)"
+    x-axis ["0.8B Q4", "4B Q4", "4B Q8", "9B Q4", "35B-A3B MoE"]
+    y-axis "tokens/s" 0 --> 650
+    bar [620.8, 363.5, 294.7, 271.7, 85.0]
+    line [375.5, 147.3, 103.6, 97.0, 62.0]
+```
+
+**What the GPU numbers say**
+
+1. **Memory bandwidth sets decode; Tensor Cores transform prefill.** Moving from 200 GB/s
+   (M2 Pro) to 760 GB/s (RTX 3080, 3.8×) speeds up single-user decode by **3.7×** (39.7 →
+   147.1 tok/s), while 119 TFLOPS of Ampere Tensor Cores speed up 3.4k-token prefill by
+   **12.5×** (444 → 5,552 tok/s, cutting TTFT from 7.7 s to **0.61 s**).
+2. **Spend limited VRAM on parameters, not 8-bit weights.** `4B Q8_0` costs +1.63 GiB VRAM
+   and 30% decode speed vs `4B Q4_K_M`, yet their prefill is identical within 0.3%
+   (5,266 vs 5,284 tok/s — compute-bound, not bandwidth-bound) and `Q8_0` gains zero
+   accuracy on `llm-evals`. For almost the same ~7.2 GiB VRAM and ~97 tok/s, `9B Q4_K_M`
+   doubles the parameter count inside 10 GB.
+3. **Dynamic GPU expert caching unlocks a 35B MoE on a 10 GB card.** `Qwen3.5-35B-A3B`
+   (16.3 GiB, 256 experts/layer, 8 active) with `--cpu-moe --moe-cache-mib 4800` keeps
+   attention in VRAM and caches the hottest routed experts across all 40 layers in GDDR6X,
+   beating static layer splitting (`-ncmoe 24`) by **+34%** while using 1.1 GiB less VRAM —
+   and outrunning the M2 Pro's 4B model on decode (62–69 tok/s), 4-user batching (85 tok/s)
+   and prefill (739 tok/s), with **97%** macro accuracy.
+4. **Ollama 0.40.21 fixed `qwen35` parallel batching, at an 830 MiB VRAM premium.** Four
+   concurrent users now finish prefill in 228 ms at 284.8 tok/s (vs 22.1 s serialized in
+   `0.40.12`), but Ollama loads the 334M CLIP vision projector into VRAM even for text-only
+   requests (`6,334` vs `5,505` MiB).
+5. **Constrained JSON helps tiny models, not 4B+.** Grammar-constrained decoding lifts
+   `0.8B` on `json` from **46% to 62%** (`schema_valid` 16/24 → 23/24); from `4B` through
+   `35B-A3B`, prompted output is already 24/24 schema-valid.
+6. **Speculative decoding backfires on small hybrid recurrent models.** Pairing `4B Q8_0`
+   with a `0.8B` draft (`--spec-type draft-simple`) achieves 52% draft acceptance (mean
+   length 5.12), yet drops throughput from 104 to 68.7 tok/s: Gated DeltaNet's 48 MiB
+   recurrent state cannot be rewound by moving a KV cursor, costing state checkpoints and
+   CUDA Graph replays on every rejected token.
+
 ## Results: quality, and what thinking mode actually buys
 
 Speed means nothing without quality. [`llm-evals`](packages/evals) scores the same model
@@ -144,6 +211,15 @@ make gateway            # terminal 2: API + chat UI on http://127.0.0.1:8000
 
 Open http://127.0.0.1:8000 and chat. Start more engines (`make serve-mlx`,
 `make serve-ollama`) and they appear in the model picker and the Arena automatically.
+
+On **Windows with an NVIDIA GPU** (PowerShell, no WSL required):
+
+```powershell
+uv sync; cd ui; npm.cmd ci; npm.cmd run build; cd ..
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-llamacpp.ps1   # CUDA :8080
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-moe.ps1        # 35B-A3B MoE :8083
+uv run llm-gateway -c configs/gateway-cuda.yaml                                 # http://127.0.0.1:8000
+```
 
 Reproduce the benchmark:
 

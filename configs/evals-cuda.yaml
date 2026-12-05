@@ -44,6 +44,6 @@ backends:
     label: Qwen3.5-35B-A3B MoE · GGUF IQ4_XS · thinking off
     base_url: http://127.0.0.1:8080/v1
     model: qwen3.5-35b-a3b
-    concurrency: 2
+    concurrency: 4
     extra_body:
       chat_template_kwargs: {enable_thinking: false}

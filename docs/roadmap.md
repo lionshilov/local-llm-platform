@@ -8,9 +8,10 @@ Each phase ships something that runs, is tested in CI, and has numbers behind it
 - [x] `llm-bench`: TTFT, TPOT, ITL p99, prefill speed, throughput under concurrency
 - [x] Isolated per-engine benchmark runs with committed, reproducible results
 - [x] CI: lint, strict typing, unit tests, end-to-end run against a real llama.cpp server
-- [ ] Quantization sweep: Q4 / Q6 / Q8 / bf16 for speed and memory
-- [ ] Speculative decoding (draft model) on llama.cpp and MLX
-- [ ] Peak memory per engine (Metal allocations, not just RSS)
+- [x] Quantization sweep: Q4_K_M vs Q8_0 and KV f16 vs q8_0 for speed and VRAM
+- [x] Speculative decoding (draft model) tested on llama.cpp CUDA (incl. Gated DeltaNet rollback analysis)
+- [x] Peak GPU memory and power telemetry per engine (`nvidia-smi` live stream in `llm-bench`)
+- [x] Hybrid GPU+RAM MoE serving (`Qwen3.5-35B-A3B` on 10 GB VRAM + 48 GB RAM via `--moe-cache-mib`)
 
 ## Phase 2: Gateway and chat UI
 
@@ -45,7 +46,7 @@ Each phase ships something that runs, is tested in CI, and has numbers behind it
 - [x] Thinking on vs off: no significant gain at ~6× the cost
 - [x] Smoke run against a real server in CI
 - [ ] Coding with unit tests and RAG faithfulness suites
-- [ ] Quantization sweep (Q4_K_M vs Q8_0 vs bf16) and engines side by side
+- [x] Quantization and scale sweep (`0.8B`, `4B Q4_K_M` vs `Q8_0`, `9B`, `35B-A3B MoE`) side by side
 - [ ] LLM-as-judge with calibration against human labels
 - [ ] Regression gate in CI
 

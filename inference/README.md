@@ -107,3 +107,27 @@ Lessons found while building this, each with the fix applied in this repo.
     is scraped, so a second scraper (or a curl while debugging) corrupts what Prometheus
     sees. Fix: derive throughput from the counters, e.g.
     `rate(llamacpp:tokens_predicted_total[1m])`, as the [Grafana dashboard](../deploy) does.
+
+11. **Over-provisioning `--parallel` hurts hybrid recurrent models.** On Qwen3.5, setting
+    `--parallel 8 --ctx-size 65536` with `f16` KV consumes +1.25 GiB VRAM and drops 4-user
+    throughput from 363 to 167 tok/s. Fix: match `--parallel` to the gateway's concurrency
+    target, or quantize KV (`-ctk q8_0 -ctv q8_0`), which restores 352 tok/s at 4 users and
+    sustains **489.5 tok/s** across 8 concurrent users in 6.0 GiB VRAM.
+
+12. **`llama-server --model-draft` is a silent no-op without `--spec-type`.** In `llama.cpp`
+    b13007, `-md <draft.gguf>` loads the draft weights into VRAM and never calls them unless
+    `--spec-type draft-simple` (or `--spec-default`) is also passed — always verify
+    `timings.draft_n` in responses. Even when enabled, draft speculation slowed `Qwen3.5-4B`
+    from 104 to 68.7 tok/s despite 52% acceptance because rolling back Gated DeltaNet's
+    recurrent state breaks CUDA Graph reuse.
+
+13. **Dynamic GPU MoE caching beats static layer splitting.** Offloading `Qwen3.5-35B-A3B`
+    (16.3 GiB) onto a 10 GB RTX 3080 + 48 GB DDR4 with `--cpu-moe --moe-cache-mib 4800`
+    delivered **62–69 tok/s** single-user decode (vs 31 tok/s with static `-ncmoe 24`, while
+    using 1.1 GiB less VRAM): MoE routing is skewed, so caching hot individual experts across
+    all 40 layers beats pinning cold experts in 16 layers.
+
+14. **Ollama loads vision projectors even for text-only traffic.** `ollama 0.40.21` fixed
+    `qwen35` parallel batching on CUDA (285 tok/s at 4 users vs serialized 35 tok/s in
+    `0.40.12`), but `qwen3.5:4b-q4_K_M` still allocates +829 MiB more VRAM than `llama.cpp`
+    on the same text workload because its bundle keeps the 334M CLIP vision tower resident.
