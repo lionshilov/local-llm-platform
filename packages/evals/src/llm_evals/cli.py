@@ -123,7 +123,7 @@ def run(
     stem = f"{report.created_at:%Y%m%d-%H%M%S}" + (f"-{tag}" if tag else "")
     json_path = output_dir / f"{stem}.json"
     report.save(json_path)
-    json_path.with_suffix(".md").write_text(to_markdown(report))
+    json_path.with_suffix(".md").write_text(to_markdown(report), encoding="utf-8")
 
     console.print(to_rich_table(report))
     console.print(f"Saved [bold]{json_path}[/] and [bold]{json_path.with_suffix('.md')}[/]")
@@ -248,7 +248,7 @@ def report(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     if output is not None:
-        output.write_text(markdown)
+        output.write_text(markdown, encoding="utf-8")
         console.print(f"Wrote [bold]{output}[/]")
     elif output_format is OutputFormat.markdown:
         typer.echo(markdown, nl=False)
@@ -272,7 +272,7 @@ def rescore(
             raise typer.BadParameter(f"{path}: {exc}") from exc
         changed = sum(a.passed != b.passed for a, b in zip(before.items, after.items, strict=True))
         after.save(path)
-        path.with_suffix(".md").write_text(to_markdown(after))
+        path.with_suffix(".md").write_text(to_markdown(after), encoding="utf-8")
         console.print(f"{path}: {changed} verdict(s) changed")
 
 

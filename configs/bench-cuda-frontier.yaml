@@ -1,0 +1,64 @@
+# Frontier optimization & model-scaling sweep on RTX 3080 (10 GB GDDR6X) + 48 GB DDR4 RAM:
+#   - Weight quantization: 4B Q4_K_M (2.74 GB) vs 4B Q8_0 (4.48 GB)
+#   - KV-cache quantization: f16 vs q8_0 (-ctk q8_0 -ctv q8_0)
+#   - Max pure-VRAM dense model: Qwen3.5-9B Q4_K_M (5.68 GB)
+#   - Speculative decoding: Qwen3.5-9B Q4_K_M + Qwen3.5-0.8B Q4_K_M draft model
+#   - Hybrid GPU+CPU MoE offload: Qwen3.5-35B-A3B IQ4_XS (17.5 GB, --n-cpu-moe)
+
+engines:
+  qwen35-4b-q4km:
+    label: Qwen3.5-4B · Q4_K_M · KV f16
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-4b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-4b-kvq8:
+    label: Qwen3.5-4B · Q4_K_M · KV q8_0
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-4b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-4b-q8:
+    label: Qwen3.5-4B · Q8_0 · KV f16
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-4b-q8
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-9b-q4km:
+    label: Qwen3.5-9B · Q4_K_M · KV q8_0
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-9b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-9b-spec:
+    label: Qwen3.5-9B + 0.8B draft · Speculative
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-9b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-35b-a3b-moe:
+    label: Qwen3.5-35B-A3B MoE · IQ4_XS · GPU+RAM
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-35b-a3b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+scenarios:
+  chat:
+    description: Short prompt, 256-token answer across concurrency levels.
+    prompt_words: 40
+    max_tokens: 256
+    concurrency: [1, 4]
+    requests_per_level: 8
+
+  long-context:
+    description: ~3.4k-token prompt, 64-token answer.
+    prompt_words: 3000
+    max_tokens: 64
+    concurrency: [1]
+    requests_per_level: 4

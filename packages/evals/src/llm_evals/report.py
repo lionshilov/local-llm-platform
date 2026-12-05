@@ -104,8 +104,14 @@ def _header(report: EvalReport) -> list[str]:
         f"{name} ({info.items} items, `{info.fingerprint}`)"
         for name, info in sorted(report.suites.items(), key=lambda s: rank.get(s[0], len(rank)))
     )
+    hw_parts = [
+        f"{system.get('cpu')}",
+        f"{system.get('memory_gb')} GB",
+        *([str(gpu)] if (gpu := system.get("gpu")) else []),
+        f"{system.get('os')}",
+    ]
     lines = [
-        f"**Hardware:** {system.get('cpu')} · {system.get('memory_gb')} GB · {system.get('os')}  ",
+        f"**Hardware:** {' · '.join(hw_parts)}  ",
         f"**Date:** {report.created_at:%Y-%m-%d %H:%M} UTC · llm-evals {report.tool_version}  ",
         f"**Suites:** {suites}",
         "",

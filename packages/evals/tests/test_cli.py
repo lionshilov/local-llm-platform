@@ -35,7 +35,7 @@ backends:
 @pytest.fixture
 def config_file(tmp_path: Path) -> Path:
     path = tmp_path / "evals.yaml"
-    path.write_text(CONFIG)
+    path.write_text(CONFIG, encoding="utf-8")
     return path
 
 
@@ -104,7 +104,7 @@ def test_run_writes_json_and_markdown(
     assert len(fake_backend.requests) == 6
     assert all(body["max_tokens"] == 32 for body in fake_backend.requests)
 
-    markdown = json_path.with_suffix(".md").read_text()
+    markdown = json_path.with_suffix(".md").read_text(encoding="utf-8")
     assert "| math | 2 | 100% (34\u2013100) |" in markdown
 
 
@@ -159,7 +159,7 @@ def test_report_merges_and_rescore_is_idempotent(
     merged = tmp_path / "README.md"
     result = runner.invoke(cli.app, ["report", str(first), str(second), "-o", str(merged)])
     assert result.exit_code == 0, result.output
-    text = merged.read_text()
+    text = merged.read_text(encoding="utf-8")
     assert "| math | 2 | 100% (34\u2013100) | 100% (34\u2013100) |" in text
     assert "### Paired comparison vs `fake`" in text
 

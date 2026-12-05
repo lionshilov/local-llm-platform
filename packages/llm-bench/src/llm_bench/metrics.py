@@ -8,6 +8,7 @@ from collections.abc import Iterable, Sequence
 from pydantic import BaseModel
 
 from llm_bench.client import RequestResult
+from llm_bench.sysinfo import GpuTelemetry
 
 
 def percentile(values: Sequence[float], q: float) -> float | None:
@@ -52,9 +53,15 @@ class LevelSummary(BaseModel):
     output_tokens_mean: float | None
     output_tps: float
     request_rate: float
+    gpu_vram_peak_mib: int | None = None
+    gpu_power_mean_w: float | None = None
+    gpu_power_peak_w: float | None = None
+    gpu_util_mean_pct: float | None = None
 
 
-def summarize(results: Sequence[RequestResult], wall_s: float) -> LevelSummary:
+def summarize(
+    results: Sequence[RequestResult], wall_s: float, gpu: GpuTelemetry | None = None
+) -> LevelSummary:
     ok = [r for r in results if r.ok]
     ttft = _present(r.ttft_s for r in ok)
     tpot = _present(r.tpot_s for r in ok)
@@ -79,4 +86,8 @@ def summarize(results: Sequence[RequestResult], wall_s: float) -> LevelSummary:
         output_tokens_mean=total_tokens / len(ok) if ok else None,
         output_tps=total_tokens / safe_wall,
         request_rate=len(ok) / safe_wall,
+        gpu_vram_peak_mib=gpu.vram_peak_mib if gpu else None,
+        gpu_power_mean_w=gpu.power_mean_w if gpu else None,
+        gpu_power_peak_w=gpu.power_peak_w if gpu else None,
+        gpu_util_mean_pct=gpu.util_mean_pct if gpu else None,
     )

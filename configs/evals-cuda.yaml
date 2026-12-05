@@ -1,0 +1,49 @@
+# Quality scaling & quantization evals on RTX 3080 (llama.cpp CUDA):
+#   - Qwen3.5-0.8B Q4_K_M (ultra-tiny draft model)
+#   - Qwen3.5-4B Q4_K_M vs Q8_0 (does 4-bit quantization lose accuracy?)
+#   - Qwen3.5-9B Q4_K_M (largest dense model fitting 100% in 10 GB VRAM)
+#   - Qwen3.5-35B-A3B IQ4_XS (35B sparse MoE running hybrid across 10 GB VRAM + 48 GB RAM)
+
+defaults:
+  concurrency: 4
+  max_tokens: 1024
+  temperature: 0
+  timeout_s: 300
+  retries: 2
+
+backends:
+  qwen35-0.8b-q4km:
+    label: Qwen3.5-0.8B · GGUF Q4_K_M · thinking off
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-0.8b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-4b-q4km:
+    label: Qwen3.5-4B · GGUF Q4_K_M · thinking off
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-4b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-4b-q8:
+    label: Qwen3.5-4B · GGUF Q8_0 · thinking off
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-4b-q8
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-9b-q4km:
+    label: Qwen3.5-9B · GGUF Q4_K_M · thinking off
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-9b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-35b-a3b-moe:
+    label: Qwen3.5-35B-A3B MoE · GGUF IQ4_XS · thinking off
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-35b-a3b
+    concurrency: 2
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}

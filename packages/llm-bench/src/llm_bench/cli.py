@@ -28,7 +28,7 @@ from llm_bench.metrics import summarize
 from llm_bench.report import to_markdown, to_rich_table
 from llm_bench.results import BenchReport, RunRecord
 from llm_bench.runner import run_level, warm_up
-from llm_bench.sysinfo import EngineProbe, probe_engine, system_info
+from llm_bench.sysinfo import EngineProbe, GpuMonitor, probe_engine, system_info
 
 app = typer.Typer(
     help="Benchmark OpenAI-compatible LLM inference servers.",
@@ -54,6 +54,10 @@ def _http_client() -> httpx.AsyncClient:
         timeout=httpx.Timeout(600.0, connect=10.0),
         limits=httpx.Limits(max_connections=256, max_keepalive_connections=256),
     )
+
+
+def _gpu_monitor() -> GpuMonitor:
+    return GpuMonitor()
 
 
 def _select[T](available: dict[str, T], wanted: list[str] | None, kind: str) -> dict[str, T]:
@@ -120,7 +124,7 @@ def run(
     stem = f"{report.created_at:%Y%m%d-%H%M%S}" + (f"-{tag}" if tag else "")
     json_path = output_dir / f"{stem}.json"
     report.save(json_path)
-    json_path.with_suffix(".md").write_text(to_markdown(report))
+    json_path.with_suffix(".md").write_text(to_markdown(report), encoding="utf-8")
 
     console.print(to_rich_table(report))
     console.print(f"Saved [bold]{json_path}[/] and [bold]{json_path.with_suffix('.md')}[/]")
@@ -198,10 +202,11 @@ async def _run_engine(
                 def advance(_result: RequestResult, task_id: TaskID = task) -> None:
                     progress.advance(task_id)
 
-                results, wall_s = await run_level(
-                    client, engine, scenario, concurrency, total, on_request_done=advance
-                )
-                summary = summarize(results, wall_s)
+                async with _gpu_monitor() as gpu:
+                    results, wall_s = await run_level(
+                        client, engine, scenario, concurrency, total, on_request_done=advance
+                    )
+                summary = summarize(results, wall_s, gpu=gpu.summary())
                 report.runs.append(
                     RunRecord(
                         engine=name,
@@ -238,7 +243,7 @@ def report(
     """Render saved result files; several files are merged into one table."""
     data = BenchReport.merge([BenchReport.load(path) for path in paths])
     if output is not None:
-        output.write_text(to_markdown(data))
+        output.write_text(to_markdown(data), encoding="utf-8")
         console.print(f"Wrote [bold]{output}[/]")
     elif output_format is OutputFormat.markdown:
         typer.echo(to_markdown(data), nl=False)

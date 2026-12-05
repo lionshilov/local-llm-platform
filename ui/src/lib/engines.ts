@@ -29,6 +29,17 @@ const ENGINES: Record<string, EngineMeta> = {
     gradient: "from-amber-400 to-orange-500",
     glow: "shadow-amber-500/25",
   },
+  vulkan: {
+    name: "llama.cpp Vulkan",
+    monogram: "VK",
+    color: "#fb7185",
+    text: "text-rose-300",
+    softBg: "bg-rose-400/10",
+    border: "border-rose-400/30",
+    dot: "bg-rose-400",
+    gradient: "from-rose-400 to-red-500",
+    glow: "shadow-rose-500/25",
+  },
   mlx: {
     name: "MLX-LM",
     monogram: "MX",

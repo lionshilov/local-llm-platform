@@ -22,7 +22,7 @@ def apply_reasoning_effort(body: Json, engine: EngineKind) -> Json:
     if effort is None:
         return body
     match engine:
-        case EngineKind.LLAMACPP | EngineKind.MLX:
+        case EngineKind.LLAMACPP | EngineKind.VULKAN | EngineKind.MLX:
             template_kwargs = dict(body.get("chat_template_kwargs") or {})
             template_kwargs["enable_thinking"] = effort != "none"
             body["chat_template_kwargs"] = template_kwargs

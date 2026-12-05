@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from llm_bench.client import RequestResult
 from llm_bench.metrics import percentile, summarize
+from llm_bench.report import to_markdown
+from llm_bench.results import BenchReport, RunRecord
+from llm_bench.sysinfo import GpuTelemetry, _parse_smi_sample
 
 
 @pytest.mark.parametrize(
@@ -59,3 +64,43 @@ def test_summarize_all_failed() -> None:
     assert summary.ttft_ms_p50 is None
     assert summary.output_tokens_mean is None
     assert summary.output_tps == 0
+
+
+def test_gpu_telemetry_parsing_and_markdown() -> None:
+    assert _parse_smi_sample("5412, 312.45, 94") == (5412, 312.45, 94.0)
+    assert _parse_smi_sample("5412, [N/A], 50") == (5412, None, 50.0)
+    assert _parse_smi_sample("bad") is None
+
+    gpu = GpuTelemetry(vram_peak_mib=5412, power_mean_w=310.5, power_peak_w=348.0, util_mean_pct=88)
+    summary = summarize([_ok(ttft=0.05, decode=0.5, tokens=11)], wall_s=0.55, gpu=gpu)
+    assert summary.gpu_vram_peak_mib == 5412
+    assert summary.gpu_power_mean_w == 310.5
+
+    report = BenchReport(
+        created_at=datetime(2026, 12, 5, tzinfo=UTC),
+        tool_version="0.1.0",
+        system={
+            "cpu": "Core i5-12400F",
+            "memory_gb": 47.8,
+            "gpu": "NVIDIA GeForce RTX 3080 (10.0 GB)",
+            "os": "Windows-11",
+        },
+        engines={"cuda": {"label": "llama.cpp CUDA", "model": "qwen3.5-4b", "server": "b13007"}},
+        runs=[
+            RunRecord(
+                engine="cuda",
+                label="llama.cpp CUDA",
+                model="qwen3.5-4b",
+                scenario="chat",
+                prompt_words=40,
+                max_tokens=256,
+                concurrency=1,
+                summary=summary,
+                requests=[],
+            )
+        ],
+    )
+    md = to_markdown(report)
+    assert "NVIDIA GeForce RTX 3080 (10.0 GB)" in md
+    assert "| VRAM MiB | GPU W | Errors |" in md
+    assert "| 5,412 | 310 | 0/1 |" in md

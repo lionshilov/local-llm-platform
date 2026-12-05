@@ -14,6 +14,7 @@ class EngineKind(StrEnum):
     """Which server sits behind a backend; decides how engine quirks are translated."""
 
     LLAMACPP = "llamacpp"
+    VULKAN = "vulkan"
     MLX = "mlx"
     OLLAMA = "ollama"
     OPENAI = "openai"  # any spec-compliant server or hosted API
@@ -70,5 +71,5 @@ class GatewayConfig(BaseModel):
 
     @classmethod
     def load(cls, path: Path) -> GatewayConfig:
-        with path.open() as fh:
+        with path.open(encoding="utf-8") as fh:
             return cls.model_validate(yaml.safe_load(fh))

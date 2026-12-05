@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from llm_bench import cli
 from llm_bench.results import BenchReport
+from llm_bench.sysinfo import GpuMonitor
 from llm_bench.testing import FakeServer
 from typer.testing import CliRunner
 
@@ -30,7 +31,7 @@ scenarios:
 @pytest.fixture
 def config_file(tmp_path: Path) -> Path:
     path = tmp_path / "bench.yaml"
-    path.write_text(CONFIG)
+    path.write_text(CONFIG, encoding="utf-8")
     return path
 
 
@@ -45,6 +46,7 @@ def fake_backend(
 ) -> FakeServer:
     server = FakeServer(tokens=6)
     monkeypatch.setattr(cli, "_http_client", server.client)
+    monkeypatch.setattr(cli, "_gpu_monitor", lambda: GpuMonitor(enabled=False))
     return server
 
 
@@ -63,11 +65,14 @@ def test_run_writes_json_and_markdown(
     assert [(r.scenario, r.concurrency) for r in report.runs] == [("decode", 1), ("decode", 2)]
     assert all(r.summary.errors == 0 for r in report.runs)
     assert report.runs[0].requests[0].output_tokens == 6
-    assert "chunk_gaps_s" not in json.loads(json_path.read_text())["runs"][0]["requests"][0]
+    assert (
+        "chunk_gaps_s"
+        not in json.loads(json_path.read_text(encoding="utf-8"))["runs"][0]["requests"][0]
+    )
     # 1 warm-up + 3 requests x 2 concurrency levels
     assert len(fake_backend.requests) == 7
 
-    markdown = json_path.with_suffix(".md").read_text()
+    markdown = json_path.with_suffix(".md").read_text(encoding="utf-8")
     assert "| Fake engine | decode | 2 |" in markdown
 
 
@@ -114,7 +119,7 @@ def test_report_merges_files(
     result = runner.invoke(cli.app, ["report", *files, "--output", str(merged_md)])
 
     assert result.exit_code == 0, result.output
-    assert merged_md.read_text().count("| Fake engine | decode |") == 4
+    assert merged_md.read_text(encoding="utf-8").count("| Fake engine | decode |") == 4
 
 
 def test_version(runner: CliRunner) -> None:

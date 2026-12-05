@@ -235,3 +235,14 @@ async def test_series_exist_before_any_traffic(client: httpx.AsyncClient) -> Non
 async def test_unreachable_error_names_the_exception(client: httpx.AsyncClient) -> None:
     response = await client.post("/v1/chat/completions", json={"model": "down", "messages": []})
     assert "ConnectError" in response.json()["error"]["message"]
+
+
+def test_cuda_gateway_config_and_vulkan_normalization() -> None:
+    from llm_gateway.normalize import apply_reasoning_effort
+
+    cfg = GatewayConfig.load(CONFIGS / "gateway-cuda.yaml")
+    assert cfg.default_backend == "llamacpp-cuda"
+    assert cfg.backends["llamacpp-vulkan"].engine is EngineKind.VULKAN
+
+    mapped = apply_reasoning_effort({"reasoning_effort": "none"}, EngineKind.VULKAN)
+    assert mapped == {"chat_template_kwargs": {"enable_thinking": False}}

@@ -15,6 +15,7 @@ import asyncio
 import contextlib
 import os
 import signal
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,17 +28,41 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int) -> tuple[str, 
     """Read ``stream`` to EOF keeping at most ``limit`` bytes; return (text, total bytes)."""
     kept = bytearray()
     total = 0
+    pending_cr = False
     while stream is not None and (chunk := await stream.read(_READ_CHUNK)):
+        if pending_cr:
+            chunk = b"\r" + chunk
+            pending_cr = False
+        if chunk.endswith(b"\r"):
+            chunk = chunk[:-1]
+            pending_cr = True
+        chunk = chunk.replace(b"\r\n", b"\n")
         total += len(chunk)
         if len(kept) < limit:
             kept += chunk[: limit - len(kept)]
+    if pending_cr:
+        total += 1
+        if len(kept) < limit:
+            kept += b"\r"
     return kept.decode(errors="replace"), total
 
 
 def _kill_process_group(process: asyncio.subprocess.Process) -> None:
     # Also reaps anything the script started in the background.
-    with contextlib.suppress(ProcessLookupError, PermissionError):
-        os.killpg(process.pid, signal.SIGKILL)
+    if sys.platform == "win32":
+        if process.returncode is None:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                    capture_output=True,
+                    timeout=5,
+                    check=False,
+                )
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                process.kill()
+    else:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)
 
 
 def _section(label: str, text: str, total: int, limit: int) -> str:
@@ -54,7 +79,10 @@ class PythonRunner:
         self.max_output_bytes = max_output_bytes
 
     def _environment(self) -> dict[str, str]:
-        return {"PATH": os.defpath, "HOME": str(self.workspace), "LANG": "C.UTF-8"}
+        env = {"PATH": os.defpath, "HOME": str(self.workspace), "LANG": "C.UTF-8"}
+        if sys.platform == "win32" and (system_root := os.environ.get("SYSTEMROOT")):
+            env["SYSTEMROOT"] = system_root
+        return env
 
     async def run_python(self, code: str) -> str:
         """Run a Python 3 script in a fresh process; returns its stdout and stderr.

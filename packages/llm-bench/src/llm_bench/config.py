@@ -70,5 +70,5 @@ class BenchConfig(BaseModel):
 
     @classmethod
     def load(cls, path: Path) -> BenchConfig:
-        with path.open() as fh:
+        with path.open(encoding="utf-8") as fh:
             return cls.model_validate(yaml.safe_load(fh))

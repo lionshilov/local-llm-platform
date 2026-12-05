@@ -132,7 +132,7 @@ def run(
     limits = AgentLimits(
         max_steps=max_steps, tool_timeout_s=tool_timeout, time_budget_s=time_budget
     )
-    prompt = system_prompt.read_text() if system_prompt else None
+    prompt = system_prompt.read_text(encoding="utf-8") if system_prompt else None
 
     if not json_output:
         console.print(Text(f"workspace: {root.resolve()}", style="dim"))
