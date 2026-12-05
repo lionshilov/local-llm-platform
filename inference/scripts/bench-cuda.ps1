@@ -10,6 +10,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$Engines = @($Engines | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 Set-Location (Resolve-Path "$PSScriptRoot\..\..")
 
 if (-not $OutputDir) {
@@ -38,7 +39,7 @@ foreach ($engine in $Engines) {
                 $proc = Start-Process -FilePath "powershell.exe" -ArgumentList @(
                     "-NoProfile", "-ExecutionPolicy", "Bypass",
                     "-File", "inference/scripts/serve-llamacpp.ps1",
-                    "-Backend", "cuda", "-Port", "8080", "-Parallel", "8", "-Ctx", "65536"
+                    "-Backend", "cuda", "-Port", "8080", "-Parallel", "4", "-Ctx", "32768"
                 ) -RedirectStandardOutput "$LogDir\$engine.out.log" -RedirectStandardError "$LogDir\$engine.err.log" -PassThru -WindowStyle Hidden
             }
             "llamacpp-vulkan" {
@@ -46,7 +47,7 @@ foreach ($engine in $Engines) {
                 $proc = Start-Process -FilePath "powershell.exe" -ArgumentList @(
                     "-NoProfile", "-ExecutionPolicy", "Bypass",
                     "-File", "inference/scripts/serve-llamacpp.ps1",
-                    "-Backend", "vulkan", "-Port", "8081", "-Parallel", "8", "-Ctx", "65536"
+                    "-Backend", "vulkan", "-Port", "8081", "-Parallel", "4", "-Ctx", "32768"
                 ) -RedirectStandardOutput "$LogDir\$engine.out.log" -RedirectStandardError "$LogDir\$engine.err.log" -PassThru -WindowStyle Hidden
             }
             "ollama*" {

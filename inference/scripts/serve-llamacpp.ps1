@@ -20,6 +20,10 @@ $ErrorActionPreference = "Stop"
 
 $ServerExe = if ($env:LLAMA_SERVER_BIN) {
     $env:LLAMA_SERVER_BIN
+} elseif ($Backend -eq "vulkan" -and (Test-Path "$env:USERPROFILE\.local\llamacpp-vulkan\llama-server.exe")) {
+    "$env:USERPROFILE\.local\llamacpp-vulkan\llama-server.exe"
+} elseif ($Backend -eq "cuda" -and (Test-Path "$env:USERPROFILE\.local\llamacpp-cuda\llama-server.exe")) {
+    "$env:USERPROFILE\.local\llamacpp-cuda\llama-server.exe"
 } elseif ($Backend -eq "vulkan" -and (Test-Path "D:\llm-tools\llamacpp-vulkan\llama-server.exe")) {
     "D:\llm-tools\llamacpp-vulkan\llama-server.exe"
 } elseif (Test-Path "D:\llm-tools\llamacpp-cuda\llama-server.exe") {

@@ -33,7 +33,7 @@ scenarios:
     description: Short prompt, long answer. Decode-bound; shows tokens/s and batching gains.
     prompt_words: 40
     max_tokens: 256
-    concurrency: [1, 2, 4, 8]
+    concurrency: [1, 2, 4]
     requests_per_level: 8
 
   long-context:

@@ -45,5 +45,6 @@ backends:
     engine: ollama
     base_url: http://127.0.0.1:11434/v1
     model: qwen3.5:4b-q4_K_M
-    max_concurrency: 1
+    max_concurrency: 4
+    max_queue: 8
     fallbacks: [llamacpp-cuda]

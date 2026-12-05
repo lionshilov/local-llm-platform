@@ -16,6 +16,8 @@ if (-not $env:OLLAMA_MODELS -and (Test-Path "D:\")) { $env:OLLAMA_MODELS = "D:\o
 
 $OllamaExe = if ($env:OLLAMA_BIN) {
     $env:OLLAMA_BIN
+} elseif (Test-Path "$env:USERPROFILE\.local\ollama\ollama.exe") {
+    "$env:USERPROFILE\.local\ollama\ollama.exe"
 } elseif (Test-Path "D:\llm-tools\ollama\ollama.exe") {
     "D:\llm-tools\ollama\ollama.exe"
 } else {

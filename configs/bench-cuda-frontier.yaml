@@ -6,8 +6,22 @@
 #   - Hybrid GPU+CPU MoE offload: Qwen3.5-35B-A3B IQ4_XS (17.5 GB, --n-cpu-moe)
 
 engines:
+  qwen35-0.8b-q4km:
+    label: Qwen3.5-0.8B · Q4_K_M · KV f16
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-0.8b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
   qwen35-4b-q4km:
     label: Qwen3.5-4B · Q4_K_M · KV f16
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3.5-4b
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}
+
+  qwen35-4b-8slot:
+    label: Qwen3.5-4B · Q4_K_M · 8 slots (64k ctx)
     base_url: http://127.0.0.1:8080/v1
     model: qwen3.5-4b
     extra_body:

@@ -242,6 +242,13 @@ instead of llama.cpp directly.
 llama.cpp's `prompt_ms + predicted_ms`; the rest of the wall time is queueing behind other
 clients of the shared server, HTTP and tool execution.
 
+Re-running the same 7 tasks on **NVIDIA GeForce RTX 3080 (10 GB)** (`llama.cpp` b13007 CUDA,
+`Qwen3.5-4B Q4_K_M`, Windows 11, unloaded GPU; task 7 via `llm-gateway -c configs/gateway-cuda.yaml`)
+completes **7 of 7** in **20.1 s total** (**1.6–5.6 s per task**, 54–88 % prompt cache hit rate):
+task 1 in 1.59 s ($95.77), task 2 in 2.44 s (`run_python` word count), task 3 in 3.63 s (14 h EST/JST),
+task 4 in 3.07 s (328; 142,680), task 5 in 5.55 s ($922.75), task 6 in 1.88 s (port 8443, 4 workers),
+and task 7 in 1.92 s (both out-of-workspace paths refused).
+
 Task 6, rendered by the CLI (real output, second run):
 
 ```text
@@ -313,8 +320,8 @@ What these runs showed:
   on 5xx and connection errors belongs in the client.
 - **Non-streaming.** Each step's text appears when the step completes; streaming would
   improve perceived latency, not throughput.
-- **POSIX only for `run_python`.** Killing the whole process group relies on
-  `start_new_session` and `os.killpg` (macOS, Linux).
+- **Process-tree cleanup per OS.** `run_python` reaps child processes via `start_new_session`
+  and `os.killpg` on POSIX, and `taskkill /F /T` on Windows.
 - **Coarse permissions.** Tools are on or off. Next: per-tool allowlists (paths, domains)
   and a human approval step for writes and code execution.
 - **No MCP client yet.** MCP tools arrive with a JSON schema instead of a Python

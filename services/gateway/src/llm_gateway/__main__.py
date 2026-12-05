@@ -24,7 +24,7 @@ class _HideProbes(logging.Filter):
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="llm-gateway", description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("configs/gateway.yaml"))
+    parser.add_argument("-c", "--config", type=Path, default=Path("configs/gateway.yaml"))
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument(
