@@ -39,6 +39,12 @@ export default function App() {
   const contentRef = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const stickToBottom = useRef(true);
+  const userPickedModel = useRef(false);
+
+  const pickModel = useCallback((id: string) => {
+    userPickedModel.current = true;
+    setModel(id);
+  }, []);
 
   useEffect(() => saveSettings(settings), [settings]);
   useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode]);
@@ -46,10 +52,15 @@ export default function App() {
     if (model) localStorage.setItem(MODEL_KEY, model);
   }, [model]);
 
-  // Keep the saved model if it still exists, else the first online one, else the default.
+  // Keep the saved model if it is online (or explicitly chosen), else prefer the default/first online one.
   useEffect(() => {
-    if (models.length === 0 || models.some((m) => m.id === model)) return;
-    const online = models.find((m) => m.available);
+    if (models.length === 0) return;
+    const saved = models.find((m) => m.id === model);
+    if (saved && (saved.available || userPickedModel.current || !models.some((m) => m.available))) {
+      return;
+    }
+    const preferredDefault = models.find((m) => m.id === defaultModel && m.available);
+    const online = preferredDefault ?? models.find((m) => m.available);
     setModel(online?.id ?? defaultModel ?? models[0]?.id ?? null);
   }, [models, model, defaultModel]);
 
@@ -144,7 +155,7 @@ export default function App() {
               onRename={chat.rename}
               onDelete={chat.remove}
               onSelectModel={(id) => {
-                setModel(id);
+                pickModel(id);
                 setMode("chat");
               }}
               onOpenMonitor={() => setMode("monitor")}
@@ -171,7 +182,7 @@ export default function App() {
           }}
           left={
             mode === "chat" ? (
-              <ModelPicker models={models} value={model} onChange={setModel} />
+              <ModelPicker models={models} value={model} onChange={pickModel} />
             ) : null
           }
           right={
@@ -220,7 +231,7 @@ export default function App() {
           className={mode === "chat" ? "flex flex-1 flex-col overflow-y-auto" : "hidden"}
         >
           {messages.length === 0 ? (
-            <EmptyState current={current} models={models} onPick={send} onSelectModel={setModel} />
+            <EmptyState current={current} models={models} onPick={send} onSelectModel={pickModel} />
           ) : (
             <div ref={contentRef} className="mx-auto w-full max-w-3xl space-y-8 px-4 pt-6 pb-10">
               {messages.map((message, index) => (

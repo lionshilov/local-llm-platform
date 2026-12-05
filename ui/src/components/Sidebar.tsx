@@ -135,6 +135,10 @@ export function Sidebar({
 }) {
   const [query, setQuery] = useState("");
   const engineOf = (id: string) => models.find((m) => m.id === id)?.owned_by;
+  const multiModel = useMemo(
+    () => new Set(models.map((m) => splitLabel(m.label).model)).size > 1,
+    [models],
+  );
 
   const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -247,8 +251,8 @@ export function Sidebar({
                 }`}
               >
                 <EngineAvatar engine={m.owned_by} size="sm" />
-                <span className={m.available ? "text-zinc-300" : "text-zinc-600"}>
-                  {splitLabel(m.label).engine || meta.name}
+                <span className={`truncate ${m.available ? "text-zinc-300" : "text-zinc-600"}`}>
+                  {multiModel ? m.label : splitLabel(m.label).engine || meta.name}
                 </span>
                 <StatusDot up={m.available} className="ml-auto" />
               </button>

@@ -32,6 +32,7 @@ $ServerExe = if ($env:LLAMA_SERVER_BIN) {
     --n-gpu-layers 99 `
     --cpu-moe `
     --moe-cache-mib $MoeCacheMib `
+    --load-mode none `
     --threads $Threads `
     --threads-batch $ThreadsBatch `
     --flash-attn on `
