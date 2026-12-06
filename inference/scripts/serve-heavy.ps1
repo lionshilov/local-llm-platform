@@ -20,9 +20,15 @@ $ServerExe = if ($env:LLAMA_SERVER_BIN) {
     "llama-server"
 }
 
+$Q35Model = if (Test-Path "models/Qwen3.5-35B-A3B-UD-IQ4_XS.gguf") {
+    "models/Qwen3.5-35B-A3B-UD-IQ4_XS.gguf"
+} else {
+    "D:/llm-models/Qwen3.5-35B-A3B-UD-IQ4_XS.gguf"
+}
+
 Write-Host "Starting Qwen3.5-35B-A3B MoE ($Ctx unified KV) on http://127.0.0.1:8083 ..."
 $p35 = Start-Process -FilePath $ServerExe -PassThru -NoNewWindow -ArgumentList @(
-    "-m", "models/Qwen3.5-35B-A3B-UD-IQ4_XS.gguf",
+    "-m", $Q35Model,
     "--alias", "qwen3.5-35b-a3b",
     "--host", "127.0.0.1",
     "--port", "8083",
