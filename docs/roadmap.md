@@ -12,6 +12,7 @@ Each phase ships something that runs, is tested in CI, and has numbers behind it
 - [x] Speculative decoding (draft model) tested on llama.cpp CUDA (incl. Gated DeltaNet rollback analysis)
 - [x] Peak GPU memory and power telemetry per engine (`nvidia-smi` live stream in `llm-bench`)
 - [x] Hybrid GPU+RAM MoE serving (`Qwen3.5-35B-A3B` on 10 GB VRAM + 48 GB RAM via `--moe-cache-mib`)
+- [x] Next-gen `Qwen4-35B-A3B` (57B total: 35B MoE + 20B Engram + 2B MTP, 1M context): NVMe lazy offload vs Full-RAM & built-in `draft-mtp` ablation (`llama.cpp` b13024)
 
 ## Phase 2: Gateway and chat UI
 
@@ -33,7 +34,7 @@ Each phase ships something that runs, is tested in CI, and has numbers behind it
 - [x] Tool-calling loop from scratch: JSON-schema tools, parallel calls, error recovery
 - [x] Scoped tools with explicit opt-in (workspace files, Python subprocess, SSRF-guarded HTTP)
 - [x] JSONL traces with per-step latency, tokens, cache hits and server timings
-- [x] 7/7 realistic multi-step tasks on Qwen3.5-4B
+- [x] 7/7 realistic multi-step tasks on Qwen3.5-4B (M2 Pro & RTX 3080) and Qwen4-35B-A3B (RTX 3080)
 - [ ] Real sandboxing for code execution (container or gVisor)
 - [ ] Structured output via grammar-constrained decoding (llama.cpp JSON schema)
 - [ ] MCP client support
@@ -46,7 +47,7 @@ Each phase ships something that runs, is tested in CI, and has numbers behind it
 - [x] Thinking on vs off: no significant gain at ~6× the cost
 - [x] Smoke run against a real server in CI
 - [ ] Coding with unit tests and RAG faithfulness suites
-- [x] Quantization and scale sweep (`0.8B`, `4B Q4_K_M` vs `Q8_0`, `9B`, `35B-A3B MoE`) side by side
+- [x] Quantization and generational sweep (`0.8B`, `4B Q4_K_M` vs `Q8_0`, `9B`, `Qwen3.5-35B-A3B`, `Qwen4-35B-A3B`) side by side
 - [ ] LLM-as-judge with calibration against human labels
 - [ ] Regression gate in CI
 

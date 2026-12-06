@@ -10,8 +10,10 @@ the engineering standards of a production system.**
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
-One model (**Qwen3.5-4B**), two weight formats (**GGUF**, **MLX**), three servers
-(**llama.cpp**, **MLX-LM**, **Ollama**) behind one OpenAI-compatible **gateway** with
+Two hardware tiers (**Apple Silicon M2 Pro 16 GB** and **NVIDIA RTX 3080 10 GB + 48 GB RAM + NVMe**),
+models from **0.8B** to **57B `Qwen4-35B-A3B`** (35B MoE + 20B Engram + 2B MTP, 1M context),
+two weight ecosystems (**GGUF**, **MLX**), four runtime backends (**llama.cpp CUDA/Metal**,
+**llama.cpp Vulkan**, **MLX-LM**, **Ollama**) behind one OpenAI-compatible **gateway** with
 admission control and fallback, a ChatGPT-style **chat UI** with live latency metrics, a
 tool-calling **agent harness** and an **eval harness** written from scratch, and a
 **Prometheus + Grafana** stack with SLO alerts. Every claim below is measured, and the
@@ -230,9 +232,8 @@ On **Windows with an NVIDIA GPU** (PowerShell, no WSL required):
 
 ```powershell
 uv sync; cd ui; npm.cmd ci; npm.cmd run build; cd ..
-powershell -ExecutionPolicy Bypass -File inference/scripts/serve-llamacpp.ps1   # CUDA :8080
-powershell -ExecutionPolicy Bypass -File inference/scripts/serve-moe.ps1        # 35B-A3B MoE :8083
-uv run llm-gateway -c configs/gateway-cuda.yaml                                 # http://127.0.0.1:8000
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-qwen4.ps1       # Qwen4-35B-A3B solo (~67 tok/s, 64K ctx) :8084
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-heavy.ps1       # Qwen4-35B + Qwen3.5-35B + gateway :8000
 ```
 
 Reproduce the benchmark:
@@ -281,8 +282,8 @@ Details: [llm-bench methodology](packages/llm-bench/README.md#methodology).
 ## Repository layout
 
 ```
-├── configs/              # benchmark matrix and gateway backends (YAML)
-├── inference/scripts/    # serve-*.sh, fetch-models.sh, bench-all.sh
+├── configs/              # benchmark, eval, and gateway configs (macOS & CUDA YAML)
+├── inference/scripts/    # serve-*.{sh,ps1}, fetch-models.sh, bench-*.{sh,ps1}
 ├── packages/llm-bench/   # load generator and latency profiler
 ├── packages/agent/       # tool-calling agent harness
 ├── packages/evals/       # quality eval harness and suites

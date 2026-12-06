@@ -20,6 +20,9 @@ evals, benchmarks) can switch engines by changing a URL.
 | Ollama · GGUF Q4_K_M | `qwen3.5:4b-q4_K_M` (llama.cpp runner) | 3.3 GB (incl. vision projector) |
 | MLX-LM · MLX 4-bit | [`mlx-community/Qwen3.5-4B-MLX-4bit`](https://huggingface.co/mlx-community/Qwen3.5-4B-MLX-4bit) | 3.0 GB (incl. vision tower) |
 | Ollama · MLX NVFP4 | `qwen3.5:4b-nvfp4` (MLX runner) | 4.0 GB (incl. vision tower) |
+| llama.cpp CUDA · Qwen3.5-9B | [`unsloth/Qwen3.5-9B-GGUF`](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) `Q4_K_M` | 5.4 GB (fits 100% in 10 GB VRAM) |
+| llama.cpp Hybrid · Qwen3.5-35B-A3B MoE | [`unsloth/Qwen3.5-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF) `UD-IQ4_XS` | 16.3 GiB (`--cpu-moe --moe-cache-mib`) |
+| llama.cpp Hybrid · **Qwen4-35B-A3B** (57B) | [`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) `UD-IQ4_XS` | 29.8 GiB (`19.1` MoE+MTP + `10.7` Engram) |
 
 ## Run it
 
@@ -38,6 +41,16 @@ make bench                          # isolated benchmark of every engine
 
 Every server setting lives in [`scripts/`](scripts) and can be overridden from the
 environment, e.g. `LLAMACPP_PARALLEL=8 make serve-llamacpp`.
+
+On **Windows / NVIDIA CUDA & Vulkan** (PowerShell scripts in [`scripts/`](scripts)):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-llamacpp.ps1               # 4B CUDA :8080 (-Backend vulkan for :8081)
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-moe.ps1                    # Qwen3.5-35B-A3B MoE :8083
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-qwen4.ps1                  # Qwen4-35B-A3B solo Full-RAM + MTP :8084
+powershell -ExecutionPolicy Bypass -File inference/scripts/serve-heavy.ps1                  # Dual 35B (Qwen4 + Qwen3.5) + gateway :8000
+powershell -ExecutionPolicy Bypass -File inference/scripts/bench-cuda.ps1                   # Isolated CUDA/Vulkan/Ollama benchmark
+```
 
 ### Settings kept identical across engines
 
@@ -131,3 +144,21 @@ Lessons found while building this, each with the fix applied in this repo.
     `qwen35` parallel batching on CUDA (285 tok/s at 4 users vs serialized 35 tok/s in
     `0.40.12`), but `qwen3.5:4b-q4_K_M` still allocates +829 MiB more VRAM than `llama.cpp`
     on the same text workload because its bundle keeps the 334M CLIP vision tower resident.
+
+15. **Qwen4's Jinja template rejects OpenAI's `reasoning_effort="none"` and `"medium"`.**
+    `Qwen4-35B-A3B` defaults to `reasoning_effort="high"` with `preserve_thinking=true`, and
+    its Jinja template explicitly raises an exception unless `reasoning_effort` is one of
+    `("xhigh", "high", "low", "off")` (or `enable_thinking` is a boolean). Passing both
+    `enable_thinking: false` and `reasoning_effort: "none"` directly to `llama-server` fails
+    with a 400/500 template error; `llm-gateway` normalizes both `"none"` and `"off"` to
+    `chat_template_kwargs: {"enable_thinking": false}`.
+
+16. **Pinning Qwen4's 20B Engram table in RAM beats NVMe lazy offload by +68%–115%, while
+    built-in `draft-mtp` only helps single-stream decode.** `Qwen4-35B-A3B` ships a 10.7 GiB
+    second shard (`per_layer_token_embd`, 160M trigram rows) read 24 times per token. With
+    `--lazy-mode on`, `llama.cpp` b13024 pages rows on demand from NVMe SSD (~19 GiB RAM,
+    40.2 tok/s). On a 48 GB RAM host, `--load-mode none --lazy-mode off` locks all 29.8 GiB in
+    DRAM and jumps speed to **67.4 tok/s** (1u) and **99.8 tok/s** (4u). Enabling Qwen4's
+    1-layer MTP head (`--spec-type draft-mtp --spec-draft-n-max 1`) reaches **78.9%
+    acceptance** at 1 user (67.4 tok/s), whereas multi-step `n=2,3` degrades (53.8 / 52.6
+    tok/s) and 4-user batching is 21% faster with MTP disabled (`99.8` vs `82.2 tok/s`).

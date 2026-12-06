@@ -8,8 +8,11 @@ at http://127.0.0.1:8000. Three modes:
 - **Live metrics while it types**: elapsed time, time to first token, decode tok/s and
   token count update as the reply streams; final numbers stay under every reply, measured
   with the same definitions as [`llm-bench`](../packages/llm-bench).
-- **Every engine has an identity**: llama.cpp amber, MLX-LM sky, Ollama emerald, used for
-  avatars, the model picker, arena columns and the monitor.
+- **Every engine has an identity**: llama.cpp amber (`LC`), llama.cpp Vulkan rose (`VK`),
+  MLX-LM sky (`MX`), Ollama emerald (`OL`), used for avatars, the model picker, arena
+  columns and the monitor. Multi-model configs (`4B` / `9B` / `Qwen3.5-35B` / `Qwen4-35B`)
+  automatically show full model+engine labels in the sidebar and select an online backend on
+  startup.
 - **Thinking mode** with a collapsible, markdown-rendered reasoning trace.
 - **Markdown done properly**: GFM tables, highlighted code with copy buttons, LaTeX via
   KaTeX, with a pre-processor that keeps prices like "$1.10" from turning into formulas.

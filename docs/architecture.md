@@ -19,8 +19,8 @@ flowchart LR
     end
 
     subgraph host[Native on the host GPU]
-        llamacpp[llama.cpp<br/>GGUF]
-        mlx[MLX-LM<br/>MLX]
+        llamacpp[llama.cpp<br/>CUDA · Metal · Vulkan]
+        mlx[MLX-LM<br/>Apple Silicon]
         ollama[Ollama<br/>GGUF · MLX]
     end
 
@@ -62,8 +62,8 @@ Each of these is recorded with its trade-offs in the [architecture decision reco
 
 | Path | Status | Responsibility |
 |---|---|---|
-| [`inference/`](../inference) | ✅ | Serve one model on llama.cpp, MLX-LM and Ollama with matched settings |
-| [`packages/llm-bench`](../packages/llm-bench) | ✅ | Load generator + latency profiler for any OpenAI-compatible server |
+| [`inference/`](../inference) | ✅ | Serve Qwen3.5 (`0.8B`–`35B-A3B`) & Qwen4 (`35B-A3B`) across llama.cpp (CUDA/Metal/Vulkan), MLX-LM and Ollama |
+| [`packages/llm-bench`](../packages/llm-bench) | ✅ | Load generator + latency & NVIDIA GPU (`VRAM MiB` / `W`) profiler for any OpenAI-compatible server |
 | [`services/gateway`](../services/gateway) | ✅ | Routing, engine-quirk normalization, streaming with cancellation, Prometheus metrics, serves the UI |
 | [`ui/`](../ui) | ✅ | Chat UI with live metrics, thinking mode and a two-engine Arena |
 | [`packages/agent`](../packages/agent) | ✅ | Tool-calling agent loop from scratch, workspace-scoped tools, traces |

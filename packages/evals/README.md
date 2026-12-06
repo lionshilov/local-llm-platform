@@ -223,11 +223,33 @@ and every affected run was redone (results from different suite versions refuse 
 - `json-10`: the answer key wanted bare task names, but copying the due date along with the
   name is equally correct and is now accepted.
 
+## Results across model scale and generations (RTX 3080)
+
+All 146 items run on an NVIDIA RTX 3080 (10 GB) + 48 GB DDR4 (`llama.cpp` b13007–b13024 CUDA,
+greedy `temperature: 0`, thinking off). Full reports and paired McNemar tests:
+[`benchmarks/evals/20261205-rtx3080`](../../benchmarks/evals/20261205-rtx3080/README.md) and
+[`benchmarks/evals/20261206-rtx3080-qwen4`](../../benchmarks/evals/20261206-rtx3080-qwen4/README.md).
+
+| Task | n | `Qwen3.5-0.8B` | `Qwen3.5-4B Q4_K_M` | `Qwen3.5-4B Q8_0` | `Qwen3.5-9B` | `Qwen3.5-35B-A3B` | `Qwen4-35B-A3B` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| math | 32 | 56% | 100% | 97% | 97% | 100% | **100%** (338 vs 484 tok) |
+| reasoning | 28 | 43% | 100% | 96% | 100% | 100% | **100%** (236 vs 441 tok) |
+| json/prompted | 24 | 46% | 92% | 92% | 92% | 92% | **96%** (23/24) |
+| json/constrained | 24 | **62%** (+16 pp) | 92% | 92% | 92% | 92% | **96%** (23/24) |
+| tools | 30 | 70% | 100% | 100% | 100% | 100% | 97% (29/30) |
+| instructions | 32 | 53% | 88% | 81% | 88% | **97%** (31/32) | 91% (29/32) |
+| **Macro average** | | **55%** | **95%** | **93%** | **95%** | **97%** | **96%** |
+
+- **Quantization (`Q4_K_M` vs `Q8_0` on 4B):** zero statistically significant gain from 8-bit
+  weights (McNemar p ≥ 0.5 on every task) despite +1.63 GiB VRAM and 30% slower decode.
+- **Constrained JSON decoding (`json_schema`):** lifts `0.8B` from 46% to **62%** (`schema_valid`
+  16/24 → 23/24); from `4B` upward, prompted output is already 24/24 schema-valid.
+- **Generational efficiency (`Qwen4-35B-A3B` vs `Qwen3.5-35B-A3B`):** `Qwen4` hits 100% on
+  `math` and `reasoning` and improves `json` to **96%** while generating **30–46% fewer tokens**
+  per item (cutting per-item latency by 2.6–2.9×).
+
 ## Limitations and next steps
 
-- **One configuration measured so far.** The quantization comparison (Q4_K_M vs Q8_0) and
-  the cross-engine one are configured in `configs/evals.yaml` but not run yet; they need a
-  second server, and this run had to share one.
 - **Small suites.** 24–32 items per suite resolve differences of roughly 15–20 points, not
   2–3. Detecting a subtle quantization loss needs hundreds of items per task or many paired
   runs; the tooling scales, the hand-written items don't.

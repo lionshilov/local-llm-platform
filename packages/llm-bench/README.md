@@ -16,6 +16,8 @@ reports the numbers that matter when you serve LLMs to users.
 | **ITL p99** | 99th percentile gap between streamed chunks | Stalls: e.g. other users' prefills blocking your decode |
 | **Prefill tok/s** | `prompt_tokens / TTFT` | Prompt processing speed (RAG, long context, agents) |
 | **Total tok/s** | All output tokens / wall time of the level | Server capacity at that concurrency |
+| **VRAM MiB** | Peak GPU memory sampled live via `nvidia-smi` during the run | Actual VRAM footprint including weights, KV cache, and workspace buffers |
+| **GPU W** | Mean GPU board power sampled live via `nvidia-smi` during the run | Distinguishes compute-bound prefill (~315 W) from memory/CPU-bound hybrid decode (~160–215 W) |
 
 Token counts come from the server's `usage` block (`stream_options.include_usage`). If a
 server doesn't send it, llm-bench falls back to counting text chunks and records

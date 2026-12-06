@@ -21,8 +21,8 @@ curl http://127.0.0.1:8000/v1/chat/completions -H 'content-type: application/jso
 
 | Concern | Behaviour |
 |---|---|
-| **Routing** | `model` selects a backend from [`configs/gateway.yaml`](../../configs/gateway.yaml); falls back to `default_backend` |
-| **Engine quirks in** | Standard `reasoning_effort` becomes `chat_template_kwargs.enable_thinking` for llama.cpp and MLX, passes through for Ollama |
+| **Routing** | `model` selects a backend from [`configs/gateway.yaml`](../../configs/gateway.yaml) or [`configs/gateway-cuda.yaml`](../../configs/gateway-cuda.yaml) (`-c` / `--config`); falls back to `default_backend` |
+| **Engine quirks in** | Standard `reasoning_effort` (`none`/`off` or `low`..`xhigh`) becomes `chat_template_kwargs.enable_thinking` for `llamacpp`, `vulkan` and `mlx`, passes through for `ollama` and `openai` |
 | **Engine quirks out** | Reasoning text always arrives as `reasoning_content`, whatever the engine calls it; `model` is the backend name |
 | **Streaming** | SSE chunks relayed as they arrive (`X-Accel-Buffering: no` for proxies); a client disconnect closes the upstream request so the engine stops generating |
 | **Admission control** | Per-backend `max_concurrency` with a bounded `max_queue` and `queue_timeout_s`; overflow gets `429` + `Retry-After` instead of an unbounded wait |
