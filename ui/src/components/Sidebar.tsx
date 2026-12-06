@@ -241,20 +241,39 @@ export function Sidebar({
         <div className="space-y-0.5">
           {models.map((m) => {
             const meta = engineMeta(m.owned_by);
+            const { model: modelName, engine: engineLabel } = splitLabel(m.label);
+            const variant = engineLabel
+              .replace(
+                new RegExp(`^${meta.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`, "i"),
+                "",
+              )
+              .trim();
             return (
               <button
                 type="button"
                 key={m.id}
                 onClick={() => onSelectModel(m.id)}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] transition hover:bg-white/[0.04] ${
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition hover:bg-white/[0.04] ${
                   m.id === selectedModel ? "bg-white/[0.04]" : ""
                 }`}
               >
                 <EngineAvatar engine={m.owned_by} size="sm" />
-                <span className={`truncate ${m.available ? "text-zinc-300" : "text-zinc-600"}`}>
-                  {multiModel ? m.label : splitLabel(m.label).engine || meta.name}
+                <span
+                  className={`min-w-0 truncate ${m.available ? "text-zinc-300" : "text-zinc-600"}`}
+                >
+                  {multiModel ? modelName : engineLabel || meta.name}
                 </span>
-                <StatusDot up={m.available} className="ml-auto" />
+                {multiModel && variant && (
+                  <span
+                    className={`ml-auto shrink-0 font-mono text-[10px] ${m.available ? "text-zinc-400" : "text-zinc-600"}`}
+                  >
+                    {variant}
+                  </span>
+                )}
+                <StatusDot
+                  up={m.available}
+                  className={multiModel && variant ? "shrink-0" : "ml-auto shrink-0"}
+                />
               </button>
             );
           })}

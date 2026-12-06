@@ -28,7 +28,7 @@ function LiveMeter({ message, model }: { message?: ChatMessage; model?: ModelInf
   const ttft = streaming ? message.live?.ttftMs : message.stats?.ttftMs;
   const waiting = streaming && ttft == null;
   return (
-    <div className="flex items-center gap-3 font-mono tabular-nums">
+    <div className="flex shrink-0 items-center gap-3 font-mono whitespace-nowrap tabular-nums">
       <div className="text-right">
         <div className="text-[10px] tracking-wide text-zinc-500 uppercase">TTFT</div>
         <div className="text-sm text-zinc-300">
@@ -86,8 +86,10 @@ function Column({
         >
           {side}
         </span>
-        <ModelPicker models={models} value={column.model} onChange={onModel} />
-        <div className="ml-auto">
+        <div className="min-w-0 flex-1">
+          <ModelPicker models={models} value={column.model} onChange={onModel} />
+        </div>
+        <div className="ml-auto shrink-0">
           <LiveMeter message={reply} model={model} />
         </div>
       </div>

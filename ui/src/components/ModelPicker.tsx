@@ -48,11 +48,13 @@ export function ModelPicker({
         <EngineAvatar engine={current?.owned_by} size="sm" />
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span
-            className={`hidden truncate text-[15px] font-medium min-[420px]:inline ${currentMeta.text}`}
+            className={`hidden shrink-0 text-[15px] font-medium min-[420px]:inline ${currentMeta.text}`}
           >
             {current ? currentMeta.name : "No backend"}
           </span>
-          <span className="hidden truncate text-sm text-zinc-500 sm:inline">{currentModel}</span>
+          <span className="hidden min-w-0 truncate text-sm text-zinc-400 sm:inline">
+            {currentModel}
+          </span>
         </span>
         {current && <StatusDot up={current.available} />}
         <ChevronDown
