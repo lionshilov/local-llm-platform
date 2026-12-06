@@ -207,7 +207,8 @@ intervals. Raw data: [`benchmarks/evals/20261029-211158`](benchmarks/evals/20261
 Architecture: [docs/architecture.md](docs/architecture.md) · design decisions:
 [docs/adr](docs/adr/README.md) · roadmap: [docs/roadmap.md](docs/roadmap.md) ·
 learning guide that explains every number from first principles:
-[docs/guide.ru.md](docs/guide.ru.md) (in Russian).
+[docs/guide.ru.md](docs/guide.ru.md) · RTX 3080 + Qwen4 deep-dive article:
+[docs/habr-qwen4-rtx3080.ru.md](docs/habr-qwen4-rtx3080.ru.md) (in Russian).
 
 ## Quickstart
 
