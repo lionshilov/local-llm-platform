@@ -247,7 +247,10 @@ Re-running the same 7 tasks on **NVIDIA GeForce RTX 3080 (10 GB)** (`llama.cpp` 
 completes **7 of 7** in **20.1 s total** (**1.6–5.6 s per task**, 54–88 % prompt cache hit rate):
 task 1 in 1.59 s ($95.77), task 2 in 2.44 s (`run_python` word count), task 3 in 3.63 s (14 h EST/JST),
 task 4 in 3.07 s (328; 142,680), task 5 in 5.55 s ($922.75), task 6 in 1.88 s (port 8443, 4 workers),
-and task 7 in 1.92 s (both out-of-workspace paths refused).
+and task 7 in 1.92 s (both out-of-workspace paths refused). Running the same 7 tasks against
+**`Qwen4-35B-A3B`** (`57B` total: 35B MoE + 20B Engram + 2B MTP, `UD-IQ4_XS` Full-RAM on RTX 3080
+10 GB + 48 GB RAM, `llama.cpp` b13024) also completes **7 of 7** in **53.1 s total** (4.23 s,
+8.33 s, 9.51 s, 9.11 s, 12.41 s, 4.86 s, 4.69 s; up to 96.8 % prompt cache hit rate).
 
 Task 6, rendered by the CLI (real output, second run):
 

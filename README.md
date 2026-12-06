@@ -86,11 +86,13 @@ More findings, each one a production pitfall with the fix applied here:
 ## Results: squeezing a discrete GPU (RTX 3080 10 GB + 48 GB RAM)
 
 NVIDIA GeForce RTX 3080 (10 GB GDDR6X, 760 GB/s, 370 W) · Core i5-12400F · 48 GB DDR4 ·
-Windows 11 · `llama.cpp` b13007 & `Ollama` 0.40.21 · live `nvidia-smi` VRAM and power
-telemetry. Raw data:
+Samsung 970 EVO NVMe · Windows 11 · `llama.cpp` b13007–b13024 & `Ollama` 0.40.21 · live
+`nvidia-smi` VRAM and power telemetry. Raw data:
 [`20261205-rtx3080-engines`](benchmarks/results/20261205-rtx3080-engines/README.md),
 [`20261205-rtx3080-frontier`](benchmarks/results/20261205-rtx3080-frontier/README.md),
-[`evals/20261205-rtx3080`](benchmarks/evals/20261205-rtx3080/README.md).
+[`20261206-rtx3080-qwen4`](benchmarks/results/20261206-rtx3080-qwen4/README.md),
+[`evals/20261205-rtx3080`](benchmarks/evals/20261205-rtx3080/README.md),
+[`evals/20261206-rtx3080-qwen4`](benchmarks/evals/20261206-rtx3080-qwen4/README.md).
 
 **Same 4B model across GPU runtimes (4 slots × 8k context)**
 
@@ -100,7 +102,7 @@ telemetry. Raw data:
 | llama.cpp · Vulkan · Q4_K_M | 125.4 tok/s | 72 ms | 212.0 tok/s | 698 ms | 5,019 tok/s | **5,291 MiB** | 309 W |
 | Ollama 0.40.21 · CUDA · Q4_K_M | 135.7 tok/s | 79 ms | 284.8 tok/s | 228 ms | **5,583 tok/s** | 6,334 MiB | 290 W |
 
-**Model & quantization frontier: from 0.8B pure-VRAM to a 35B MoE in 10 GB VRAM + RAM**
+**Model & quantization frontier: from 0.8B pure-VRAM to 57B Qwen4-35B-A3B in 10 GB VRAM + RAM**
 
 | Model & setup (`llama.cpp` CUDA) | Decode, 1 user | Throughput, 4 users | Prefill, 3.4k prompt | Peak VRAM | Eval macro avg (146 items) |
 |---|---:|---:|---:|---:|---:|
@@ -109,15 +111,17 @@ telemetry. Raw data:
 | Qwen3.5-4B · Q4_K_M · KV q8_0 · 8 slots | 138.9 tok/s | 351.6 tok/s (**489.5** @ 8u) | 5,463 tok/s (623 ms) | 6,005 MiB | 95% |
 | Qwen3.5-4B · Q8_0 · KV f16 | 103.6 tok/s | 294.7 tok/s | 5,266 tok/s (646 ms) | 7,106 MiB | 93% (McNemar p ≥ 0.5 vs Q4) |
 | Qwen3.5-9B · Q4_K_M · KV q8_0 | 97.0 tok/s | 271.7 tok/s | 3,664 tok/s (932 ms) | 7,372 MiB | 95% |
-| **Qwen3.5-35B-A3B MoE** · IQ4_XS · `--moe-cache-mib 4800` | **62.0 tok/s** (68.9 warm) | 85.0 tok/s | 739 tok/s (4.6 s) | 9,063 MiB | **97%** (instructions 97%) |
+| **Qwen3.5-35B-A3B MoE** · IQ4_XS · Full-RAM (`b13024`) | **76.4 tok/s** (86.3 warm) | 136.4 tok/s | 968 tok/s (3.5 s) | 9,364 MiB | **97%** (instructions 97%) |
+| **Qwen4-35B-A3B (57B)** · IQ4_XS · NVMe Lazy Engram | 40.2 tok/s | 46.5 tok/s | 493 tok/s (6.9 s) | 8,392 MiB | **96%** (~19 GiB RAM) |
+| **Qwen4-35B-A3B (57B)** · IQ4_XS · Full-RAM (`--lazy-mode off`) | **67.4 tok/s** | **99.8 tok/s** (82.2 w/ MTP) | 836 tok/s (4.1 s) | 9,145 MiB | **96%** (JSON **96%**, 30–46% fewer tok) |
 
 ```mermaid
 xychart-beta
     title "Single-user decode vs 4-user throughput on RTX 3080 (tokens/s)"
-    x-axis ["0.8B Q4", "4B Q4", "4B Q8", "9B Q4", "35B-A3B MoE"]
+    x-axis ["0.8B Q4", "4B Q4", "4B Q8", "9B Q4", "Qwen3.5-35B", "Qwen4-35B"]
     y-axis "tokens/s" 0 --> 650
-    bar [620.8, 363.5, 294.7, 271.7, 85.0]
-    line [375.5, 147.3, 103.6, 97.0, 62.0]
+    bar [620.8, 363.5, 294.7, 271.7, 136.4, 99.8]
+    line [375.5, 147.3, 103.6, 97.0, 76.4, 67.4]
 ```
 
 **What the GPU numbers say**
@@ -144,11 +148,21 @@ xychart-beta
 5. **Constrained JSON helps tiny models, not 4B+.** Grammar-constrained decoding lifts
    `0.8B` on `json` from **46% to 62%** (`schema_valid` 16/24 → 23/24); from `4B` through
    `35B-A3B`, prompted output is already 24/24 schema-valid.
-6. **Speculative decoding backfires on small hybrid recurrent models.** Pairing `4B Q8_0`
-   with a `0.8B` draft (`--spec-type draft-simple`) achieves 52% draft acceptance (mean
-   length 5.12), yet drops throughput from 104 to 68.7 tok/s: Gated DeltaNet's 48 MiB
-   recurrent state cannot be rewound by moving a KV cursor, costing state checkpoints and
-   CUDA Graph replays on every rejected token.
+6. **External speculative decoding backfires on hybrid recurrent models, while Qwen4's
+   built-in 1-layer MTP works at concurrency 1 — and loses to batching at concurrency 4.**
+   Pairing `Qwen3.5-4B` with an external `0.8B` draft (`--spec-type draft-simple`) drops
+   throughput from 104 to 68.7 tok/s due to Gated DeltaNet recurrent state rollbacks.
+   `Qwen4-35B-A3B` (`57B` total: 35B MoE + 20B Per-Layer N-gram Embeddings + 2B MTP, 1M
+   context via Qwen Sparse Attention) trains a 1-step MTP head directly inside the model:
+   `--spec-type draft-mtp --spec-draft-n-max 1` achieves **78.9% acceptance** and matches
+   67.4 tok/s at 1 user, whereas multi-step chaining (`n=2,3`) drops to 53.8 / 52.6 tok/s,
+   and at 4 users disabling MTP wins by **+21%** (`99.8` vs `82.2 tok/s`).
+7. **Locking Qwen4's 20B Engram table into 48 GB RAM beats NVMe lazy-loading by +68% decode
+   and +115% batch throughput.** `--lazy-mode on` lets a 57B model run on ~19 GiB RAM by
+   reading 24 trigram rows/token on demand from NVMe SSD (`40.2 tok/s`), but pinning all
+   `29.8 GiB` into 48 GB DDR4 (`--load-mode none --lazy-mode off`) eliminates Windows NTFS
+   syscall overhead and lifts `Qwen4-35B-A3B` to **67.4 tok/s** (1u) and **99.8 tok/s** (4u)
+   while cutting output verbosity by **30–46%** at 100% math/reasoning accuracy.
 
 ## Results: quality, and what thinking mode actually buys
 

@@ -1,9 +1,18 @@
 # Gateway configuration for NVIDIA CUDA / Windows & Linux GPU workstations.
 # Start whichever backends fit in VRAM (or pair CUDA :8080 + Vulkan :8081 / Ollama :11434).
 
-default_backend: qwen35-35b-moe
+default_backend: qwen4-35b-moe
 
 backends:
+  qwen4-35b-moe:
+    label: Qwen4 35B-A3B · llama.cpp NVMe+GPU
+    engine: llamacpp
+    base_url: http://127.0.0.1:8084/v1
+    model: qwen4-35b-a3b
+    max_concurrency: 2
+    max_queue: 4
+    fallbacks: [qwen35-35b-moe, qwen35-9b, llamacpp-cuda]
+
   llamacpp-cuda:
     label: Qwen3.5 4B · llama.cpp CUDA
     engine: llamacpp

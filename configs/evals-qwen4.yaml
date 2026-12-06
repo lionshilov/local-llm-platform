@@ -1,0 +1,17 @@
+# Generational quality evaluation on 146 deterministic items: Qwen4-35B-A3B vs Qwen3.5-35B-A3B.
+
+defaults:
+  concurrency: 4
+  max_tokens: 1024
+  temperature: 0
+  timeout_s: 300
+  retries: 2
+
+backends:
+  qwen4-35b-a3b-moe:
+    label: Qwen4-35B-A3B MoE · GGUF IQ4_XS · thinking off
+    base_url: http://127.0.0.1:8084/v1
+    model: qwen4-35b-a3b
+    concurrency: 4
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}

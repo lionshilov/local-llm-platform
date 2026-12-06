@@ -241,8 +241,11 @@ def test_cuda_gateway_config_and_vulkan_normalization() -> None:
     from llm_gateway.normalize import apply_reasoning_effort
 
     cfg = GatewayConfig.load(CONFIGS / "gateway-cuda.yaml")
-    assert cfg.default_backend == "qwen35-35b-moe"
+    assert cfg.default_backend == "qwen4-35b-moe"
     assert cfg.backends["llamacpp-vulkan"].engine is EngineKind.VULKAN
 
     mapped = apply_reasoning_effort({"reasoning_effort": "none"}, EngineKind.VULKAN)
     assert mapped == {"chat_template_kwargs": {"enable_thinking": False}}
+    assert apply_reasoning_effort({"reasoning_effort": "off"}, EngineKind.LLAMACPP) == {
+        "chat_template_kwargs": {"enable_thinking": False}
+    }
